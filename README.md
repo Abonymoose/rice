@@ -25,6 +25,9 @@ directly into i3.
 - **Bluetooth & volume menus** — scan/connect/disconnect/power and 0-100
   volume control via Rofi, also discoverable through your app launcher
 - **htop**, **ncdu** — system monitor and disk usage, in Alacritty
+- **Automatic HiDPI scaling** — detects a 4K display at login and scales
+  fonts, cursor, gaps, Polybar, Picom, and Rofi accordingly; a normal
+  display is left untouched (see [HiDPI scaling](#hidpi-scaling))
 
 ## Keybinds
 
@@ -123,13 +126,98 @@ sudo xbps-install -S \
 
 `i3-nagbar` ships with `i3` and is used for the exit confirmation prompt.
 
+## HiDPI scaling
+
+The same USB drive boots a 2011 MacBook (low-res, 96 DPI) and a 4K
+desktop, so scaling has to be detected at login, not hardcoded.
+
+**How detection works:** `~/.config/i3/scale.sh` runs on every i3
+start/reload (`exec_always`, right after the `xrdb -merge` line in
+`.config/i3/config`). It reads the active output's width with
+`xrandr --current`, and only switches to a higher DPI when that width
+is **>= 2560px**:
+
+```sh
+DPI_HIDPI=192   # 2x - the value actually used on a 4K screen
+DPI_NORMAL=96   # 1x - used otherwise, including when detection fails
+```
+
+If `xrandr` can't determine a width (headless, parsing failure), it
+falls back to `DPI_NORMAL` — scaling only ever turns on when a 4K
+display is confirmed, never by default.
+
+Everything scales off a single `SCALE = DPI / 96` float computed from
+that detection — there are no hardcoded scaled pixel values anywhere;
+every number (cursor size, gaps, bar height, corner radii, Rofi
+padding, ...) is a 96-DPI base value multiplied by `SCALE` and rounded.
+To change how aggressively it scales, edit `DPI_HIDPI` at the top of
+`scale.sh` — **144** (1.5x) is the value to try first if 192 (2x) ends
+up too large on your panel.
+
+**What gets scaled, and how:**
+
+- **Xft.dpi / Xcursor.size** — merged into the X resource database
+  with `xrdb -merge`.
+- **Polybar** — `scale.sh` also writes `rice.bar.height`,
+  `rice.bar.offset`, `rice.bar.radius`, `rice.bar.width`, and
+  `rice.bar.font0`/`font1` into the X resource database; `polybar/config.ini`
+  reads them back with `${xrdb:key:default}`. Note: polybar only expands
+  `${xrdb:...}` when it's the *entire* config value — confirmed with
+  `polybar --dump=width main`, which printed the reference back
+  unresolved when it was embedded inside a larger string like
+  `100%:-${xrdb:...}`. That's why `rice.bar.width` and the font keys are
+  stored as complete, ready-to-use strings rather than being assembled
+  from smaller pieces inside `config.ini`.
+- **i3 gaps** — `i3-msg "gaps inner all set <N>"`, run live (not a
+  config edit, so it takes effect without a restart).
+- **Picom** — `scale.sh` generates `/tmp/picom-scaled.conf` from
+  `.config/picom/picom.conf`, scaling `corner-radius`,
+  `shadow-radius`, `shadow-offset-x`, and `shadow-offset-y` (the
+  checked-in config currently has shadows disabled, so only
+  `corner-radius` actually changes), then restarts picom pointed at
+  the generated file. The checked-in `picom.conf` itself is never
+  modified.
+- **Rofi** — rofi doesn't read `Xft.dpi` or `xrandr` on its own, so its
+  pixel values (window/inputbar/element padding and border-radius,
+  listview/mainbox spacing) don't scale by themselves. `scale.sh`
+  writes them into `~/.config/rofi/scale.rasi`, which `config.rasi`
+  `@import`s *after* its own base rules (rofi lets a later same-selector
+  property win, so the import's values take over). The repo ships a
+  96-DPI copy of `scale.rasi` so `config.rasi` still works standalone
+  before `scale.sh` has ever run. Verified with
+  `rofi -dump-theme -config ~/.config/rofi/config.rasi`: `window`,
+  `inputbar`, and `element` all showed the scaled `padding`/`border-radius`
+  values after `scale.sh` ran.
+- **Alacritty** — no dedicated handling needed; on X11 it reads its
+  scale directly from `Xft.dpi`.
+
+**Verified, and how:** `sh -n scale.sh` and `i3 -C` both pass clean.
+The whole chain was run end-to-end under Xvfb at both 1366x768 and
+3840x2160 — `scale.sh` correctly resolved to 96 DPI/no scaling on the
+low-res output and 192 DPI/2x on the 4K one, with `xrdb -query`,
+`polybar --dump=<key> main`, and `rofi -dump-theme` all confirming the
+expected values on each run, and picom/polybar actually launching
+against the generated/merged config without errors.
+
+**Not verified:** none of this was checked on real display hardware —
+only in a virtual framebuffer, which can't confirm how it actually
+*looks* (whether 192 DPI reads as too large, whether the 2011 MacBook's
+real output reports a width `xrandr` parses the same way here). It
+hasn't been tested with more than one monitor connected (multi-monitor
+behavior with mixed DPIs isn't handled — the script scales to whatever
+single output `xrandr`'s `*` marks as current). Font legibility and
+color accuracy weren't assessed since Xvfb has no real rendering to
+compare.
+
 ## Configuration files
 
 ```
 .config/i3/config                          i3 window manager config
+.config/i3/scale.sh                        HiDPI autodetection/scaling (see above)
 .config/alacritty/alacritty.toml           Terminal emulator config
 .config/polybar/config.ini                 Status bar config
 .config/rofi/config.rasi                   App launcher theme
+.config/rofi/scale.rasi                    HiDPI-scaled Rofi px values (regenerated by scale.sh)
 .config/rofi/scripts/bluetooth-menu.sh     Bluetooth Rofi menu
 .config/rofi/scripts/volume-menu.sh        Volume Rofi menu
 .config/rofi/scripts/power-menu.sh         Power (logout/restart/shutdown/suspend) Rofi menu

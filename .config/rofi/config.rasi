@@ -89,3 +89,14 @@ element-text {
     font: "monospace 11";
     vertical-align: 0.5;
 }
+
+/* rofi doesn't follow Xft.dpi/xrandr on its own, so its px values
+ * (window/inputbar/element padding and border-radius, listview/mainbox
+ * spacing) don't scale automatically like the rest of the rice does.
+ * ~/.config/i3/scale.sh regenerates scale.rasi at login with these
+ * same properties scaled for the detected DPI; this file ships a 96-DPI
+ * (1x) copy so config.rasi still works standalone before scale.sh has
+ * ever run. This import must come AFTER the blocks above: rofi applies
+ * later same-selector properties on top of earlier ones, so importing
+ * here lets scale.rasi's values win. */
+@import "~/.config/rofi/scale.rasi"

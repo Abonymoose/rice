@@ -76,11 +76,10 @@ bindsym $mod+Shift+r restart
 # Exit i3 (log out), with a confirmation prompt
 bindsym $mod+q exec "i3-nagbar -t warning -m 'Exit i3?' -b 'Yes' 'i3-msg exit'"
 
-# Autostart: merge X resources, launch the bar, launch the compositor,
-# and set the wallpaper
+# Autostart: merge X resources, detect HiDPI and scale (this also
+# starts polybar and picom), and set the wallpaper
 exec_always --no-startup-id xrdb -merge ~/.Xresources
-exec_always --no-startup-id killall polybar; polybar main
-exec_always --no-startup-id killall -q picom 2>/dev/null; sleep 0.5; picom -b --config ~/.config/picom/picom.conf
+exec_always --no-startup-id ~/.config/i3/scale.sh
 exec_always --no-startup-id feh --bg-scale ~/.config/wallpaper/creation-of-adam.png
 
 # Gaps between windows
