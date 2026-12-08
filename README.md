@@ -27,6 +27,11 @@ directly into i3.
 - **yazi** — the default terminal file manager (`$mod+e`); **lf** is kept
   installed as a lighter fallback, not currently bound to a key
 - **Firefox** — web browsing, also handles image/video viewing
+- **badwolf** — minimal WebKit2GTK browser as a second, lighter option.
+  It's dwm-style (compile-time config, no runtime config file of its
+  own), so it has no theming/zoom setting to speak of; HiDPI text
+  scaling is approximated via `GDK_DPI_SCALE` instead (see
+  [HiDPI scaling](#hidpi-scaling))
 - **Power menu** — logout / restart / shutdown / suspend via Rofi
 - **Bluetooth & volume menus** — scan/connect/disconnect/power and 0-100
   volume control via Rofi, also discoverable through your app launcher
@@ -46,6 +51,7 @@ All bindings use `$mod` = **Mod4** (Super key) unless noted otherwise.
 | `$mod+space` | Rofi app launcher (`drun`) |
 | `$mod+e` | Open yazi (file manager) in kitty |
 | `$mod+b` | Open Firefox |
+| `$mod+Shift+f` | Open badwolf (minimal browser) |
 | `$mod+n` | Open cmus (music player) in kitty |
 | `$mod+a` | Open cava (audio visualizer) in kitty |
 | `$mod+d` | Open ncdu (disk usage) in kitty |
@@ -109,7 +115,7 @@ Install via `xbps-install` on Void Linux:
 ```sh
 sudo xbps-install -S \
   i3 alacritty kitty polybar rofi picom feh \
-  cava cmus lf yazi firefox \
+  cava cmus lf yazi firefox badwolf \
   htop ncdu \
   pulseaudio bluez \
   xdotool i3-nagbar
@@ -132,6 +138,7 @@ sudo xbps-install -S ffmpeg 7zip jq poppler fd ripgrep fzf zoxide resvg ImageMag
 | `yazi` | Default file manager (`$mod+e`) |
 | `lf` | Fallback file manager, not currently bound to a key |
 | `firefox` | Web browser / media viewer |
+| `badwolf` | Minimal second browser (`$mod+Shift+f`) |
 | `htop` | System monitor |
 | `ncdu` | Disk usage analyzer |
 | `pulseaudio` | Audio backend (`pactl`, used by the volume menu and cava) |
@@ -217,6 +224,32 @@ up too large on your panel.
   values after `scale.sh` ran.
 - **Alacritty** — no dedicated handling needed; on X11 it reads its
   scale directly from `Xft.dpi`.
+- **Mouse pointer** — already covered above by `Xcursor.size`; no
+  separate handling needed.
+- **badwolf** — confirmed against its own docs: no runtime config file
+  and no zoom/DPI flag of its own (it's a dwm-style browser, config.h
+  at compile time), so there's nothing in badwolf itself to point
+  `scale.sh` at. The only lever that reaches it is generic GTK3 env
+  vars, since it's WebKit2GTK-based: `scale.sh` writes
+  `~/.config/i3/scale-env.sh` with `GDK_SCALE=1` and
+  `GDK_DPI_SCALE=$SCALE` (kept at DPI-style scaling rather than
+  `GDK_SCALE`'s integer pixel-doubling, to match how everything else
+  here scales), and the `$mod+Shift+f` keybind sources it before
+  launching badwolf. This is **unverified against a real badwolf
+  binary** — it isn't packaged for this test container (Ubuntu), only
+  confirmed to exist in Void's actual repo; I could only confirm the
+  env var is computed and exported correctly, not that badwolf's text
+  actually renders larger because of it.
+
+**Known gap, not fixed:** i3's own `font` directive (used for floating
+window title bars and `i3-nagbar`, e.g. the `$mod+q` exit prompt) has
+no runtime equivalent — confirmed live, `i3-msg "font pango:... 20"` is
+rejected outright as a parse error. It only re-reads on config
+reload/restart. `scale.sh` already runs on every `exec_always` reload,
+so having it also trigger a reload to pick up a new font risks a
+reload loop; left alone rather than risking that. In practice this
+only affects floating-window title bar text and the exit-confirmation
+dialog, not Polybar, Rofi, or any terminal content.
 
 **Verified, and how:** `sh -n scale.sh` and `i3 -C` both pass clean.
 The whole chain was run end-to-end under Xvfb at both 1366x768 and

@@ -26,6 +26,10 @@ bindsym $mod+Shift+p exec ~/.config/rofi/scripts/power-menu.sh
 
 # Apps
 bindsym $mod+b exec firefox
+
+# badwolf: minimal WebKit2GTK browser, no runtime config/zoom of its
+# own, so scale-env.sh's GDK_DPI_SCALE is sourced first for HiDPI text
+bindsym $mod+Shift+f exec sh -c '. ~/.config/i3/scale-env.sh 2>/dev/null; exec badwolf'
 bindsym $mod+n exec kitty cmus
 bindsym $mod+a exec kitty cava
 bindsym Control+Shift+Escape exec kitty htop

@@ -58,6 +58,19 @@ EOF
 # --- i3 gaps ---
 i3-msg "gaps inner all set $GAPS_INNER" >/dev/null 2>&1
 
+# --- badwolf: it's a dwm-style browser with no runtime config file and
+# no zoom/DPI flag of its own (confirmed against its docs/man page) -
+# only generic GTK3 env vars reach it, since it's WebKit2GTK-based.
+# GDK_SCALE must be a whole number (GTK3 requirement) and pixel-doubles
+# the UI, so it's left at 1; GDK_DPI_SCALE scales fonts/web content only,
+# matching how the rest of this rice scales via DPI rather than integer
+# pixel-doubling. The $mod+Shift+f keybind sources this before exec'ing
+# badwolf. Unverified against a real badwolf binary - see README. ---
+cat > ~/.config/i3/scale-env.sh << EOF
+export GDK_SCALE=1
+export GDK_DPI_SCALE=$SCALE
+EOF
+
 # --- rofi: px values don't follow DPI on their own, so write a small
 # override file that config.rasi @imports. ---
 mkdir -p ~/.config/rofi
