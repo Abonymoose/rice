@@ -7,10 +7,13 @@ set $mod Mod4
 font pango:monospace 10
 
 # Start a terminal
-bindsym $mod+Return exec --no-startup-id alacritty
+bindsym $mod+Return exec --no-startup-id kitty
 
-# Open lf (terminal file manager) in a new terminal
-bindsym $mod+e exec alacritty -e lf
+# Fallback terminal, in case kitty won't start (e.g. no OpenGL 3.3 driver)
+bindsym $mod+Shift+Return exec --no-startup-id alacritty
+
+# Open yazi (terminal file manager) in a new terminal
+bindsym $mod+e exec kitty yazi
 
 # Launch apps with rofi
 bindsym $mod+space exec rofi -show drun
@@ -23,10 +26,10 @@ bindsym $mod+Shift+p exec ~/.config/rofi/scripts/power-menu.sh
 
 # Apps
 bindsym $mod+b exec firefox
-bindsym $mod+n exec alacritty -e cmus
-bindsym $mod+a exec alacritty -e cava
-bindsym Control+Shift+Escape exec alacritty -e htop
-bindsym $mod+d exec alacritty -e ncdu
+bindsym $mod+n exec kitty cmus
+bindsym $mod+a exec kitty cava
+bindsym Control+Shift+Escape exec kitty htop
+bindsym $mod+d exec kitty ncdu
 
 # Kill focused window
 bindsym $mod+w kill

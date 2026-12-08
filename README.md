@@ -1,7 +1,7 @@
 # rice
 
 A minimal, unified dark grey/black desktop setup for **i3** on **Void Linux** —
-i3, Alacritty, Polybar, Rofi, and Picom sharing one palette (`#000000` /
+i3, kitty, Polybar, Rofi, and Picom sharing one palette (`#000000` /
 `#1a1a1a` / `#2a2a2a` / `#cccccc`), plus a small set of TUI tools bound
 directly into i3.
 
@@ -9,7 +9,12 @@ directly into i3.
 
 - **i3** — Mod4 (Super) modifier, arrow-key navigation, 5 workspaces, 8px
   inner gaps, no i3bar (Polybar replaces it)
-- **Alacritty** — borderless, semi-transparent (0.85 opacity) terminal
+- **kitty** — the default terminal: GPU-accelerated, semi-transparent
+  (0.85 opacity), themed to the rice palette. Needs working OpenGL 3.3
+  drivers — see [Terminal: kitty vs Alacritty](#terminal-kitty-vs-alacritty)
+  if it won't start
+- **Alacritty** — kept installed as the fallback terminal
+  (`$mod+Shift+Return`) for machines where kitty won't start
 - **Polybar** — workspaces / clock / battery / volume, rounded corners,
   semi-transparent background
 - **Rofi** — app launcher (`drun`) styled to match the rest of the rice,
@@ -19,12 +24,13 @@ directly into i3.
 - **cava** — terminal audio visualizer, reads from the default PulseAudio
   sink's monitor (works with cmus or any other player)
 - **cmus** — terminal music player, themed to match the rice palette
-- **lf** — terminal file manager
+- **yazi** — the default terminal file manager (`$mod+e`); **lf** is kept
+  installed as a lighter fallback, not currently bound to a key
 - **Firefox** — web browsing, also handles image/video viewing
 - **Power menu** — logout / restart / shutdown / suspend via Rofi
 - **Bluetooth & volume menus** — scan/connect/disconnect/power and 0-100
   volume control via Rofi, also discoverable through your app launcher
-- **htop**, **ncdu** — system monitor and disk usage, in Alacritty
+- **htop**, **ncdu** — system monitor and disk usage, in kitty
 - **Automatic HiDPI scaling** — detects a 4K display at login and scales
   fonts, cursor, gaps, Polybar, Picom, and Rofi accordingly; a normal
   display is left untouched (see [HiDPI scaling](#hidpi-scaling))
@@ -35,14 +41,15 @@ All bindings use `$mod` = **Mod4** (Super key) unless noted otherwise.
 
 | Keybind | Action |
 |---|---|
-| `$mod+Return` | Open Alacritty |
+| `$mod+Return` | Open kitty |
+| `$mod+Shift+Return` | Open Alacritty (fallback terminal) |
 | `$mod+space` | Rofi app launcher (`drun`) |
-| `$mod+e` | Open lf (file manager) in Alacritty |
+| `$mod+e` | Open yazi (file manager) in kitty |
 | `$mod+b` | Open Firefox |
-| `$mod+n` | Open cmus (music player) in Alacritty |
-| `$mod+a` | Open cava (audio visualizer) in Alacritty |
-| `$mod+d` | Open ncdu (disk usage) in Alacritty |
-| `Control+Shift+Escape` | Open htop (system monitor) in Alacritty |
+| `$mod+n` | Open cmus (music player) in kitty |
+| `$mod+a` | Open cava (audio visualizer) in kitty |
+| `$mod+d` | Open ncdu (disk usage) in kitty |
+| `Control+Shift+Escape` | Open htop (system monitor) in kitty |
 | `$mod+Shift+b` | Bluetooth menu (scan/connect/disconnect/power) |
 | `$mod+Shift+v` | Volume menu (set 0-100) |
 | `$mod+Shift+p` | Power menu (logout/restart/shutdown/suspend) |
@@ -67,7 +74,7 @@ git clone https://github.com/Abonymoose/rice.git ~/.rice
 
 # 2. Back up any existing configs that would be overwritten
 mkdir -p ~/.config-backup
-for f in i3 alacritty polybar rofi picom cava; do
+for f in i3 alacritty kitty polybar rofi picom cava; do
   [ -e ~/.config/"$f" ] && mv ~/.config/"$f" ~/.config-backup/
 done
 
@@ -75,6 +82,7 @@ done
 mkdir -p ~/.config ~/.local/share/applications
 ln -s ~/.rice/.config/i3          ~/.config/i3
 ln -s ~/.rice/.config/alacritty   ~/.config/alacritty
+ln -s ~/.rice/.config/kitty       ~/.config/kitty
 ln -s ~/.rice/.config/polybar     ~/.config/polybar
 ln -s ~/.rice/.config/rofi        ~/.config/rofi
 ln -s ~/.rice/.config/picom       ~/.config/picom
@@ -100,24 +108,29 @@ Install via `xbps-install` on Void Linux:
 
 ```sh
 sudo xbps-install -S \
-  i3 alacritty polybar rofi picom feh \
-  cava cmus lf firefox \
+  i3 alacritty kitty polybar rofi picom feh \
+  cava cmus lf yazi firefox \
   htop ncdu \
   pulseaudio bluez \
   xdotool i3-nagbar
+
+# Optional: extra tools yazi's preview/search features can use
+sudo xbps-install -S ffmpeg 7zip jq poppler fd ripgrep fzf zoxide resvg ImageMagick
 ```
 
 | Package | Used for |
 |---|---|
 | `i3` | Window manager |
-| `alacritty` | Terminal emulator |
+| `kitty` | Default terminal emulator |
+| `alacritty` | Fallback terminal emulator (`$mod+Shift+Return`) |
 | `polybar` | Status bar |
 | `rofi` | App launcher, Bluetooth/volume/power menus |
 | `picom` | Compositor (rounded corners) |
 | `feh` | Wallpaper |
 | `cava` | Audio visualizer |
 | `cmus` | Music player |
-| `lf` | File manager |
+| `yazi` | Default file manager (`$mod+e`) |
+| `lf` | Fallback file manager, not currently bound to a key |
 | `firefox` | Web browser / media viewer |
 | `htop` | System monitor |
 | `ncdu` | Disk usage analyzer |
@@ -125,6 +138,20 @@ sudo xbps-install -S \
 | `bluez` | Bluetooth backend (`bluetoothctl`, used by the Bluetooth menu) |
 
 `i3-nagbar` ships with `i3` and is used for the exit confirmation prompt.
+`ffmpeg`, `7zip`, `jq`, `poppler`, `fd`, `ripgrep`, `fzf`, `zoxide`,
+`resvg`, and `ImageMagick` are optional — yazi can use them for media
+previews, archive handling, and fuzzy search/navigation, but nothing
+else in this rice depends on them.
+
+### Terminal: kitty vs Alacritty
+
+kitty is the default terminal everywhere (`$mod+Return`, and every
+`kitty <program>` keybind), but it's a GPU-accelerated terminal that
+needs a working **OpenGL 3.3** driver to start at all. On hardware
+where that isn't available — the 2011 MacBook this USB also boots on
+is the known case — kitty may simply fail to launch. Alacritty stays
+installed specifically as that fallback: **`$mod+Shift+Return`** always
+opens Alacritty, independent of whether kitty works.
 
 ## HiDPI scaling
 
@@ -214,7 +241,8 @@ compare.
 ```
 .config/i3/config                          i3 window manager config
 .config/i3/scale.sh                        HiDPI autodetection/scaling (see above)
-.config/alacritty/alacritty.toml           Terminal emulator config
+.config/kitty/kitty.conf                   Default terminal emulator config
+.config/alacritty/alacritty.toml           Fallback terminal emulator config
 .config/polybar/config.ini                 Status bar config
 .config/rofi/config.rasi                   App launcher theme
 .config/rofi/scale.rasi                    HiDPI-scaled Rofi px values (regenerated by scale.sh)

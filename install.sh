@@ -20,6 +20,7 @@ ln -sf ~/.rice/.config/polybar ~/.config/polybar
 ln -sf ~/.rice/.config/rofi ~/.config/rofi
 ln -sf ~/.rice/.config/picom ~/.config/picom
 ln -sf ~/.rice/.config/alacritty ~/.config/alacritty
+ln -sf ~/.rice/.config/kitty ~/.config/kitty
 ln -sf ~/.rice/.config/cava ~/.config/cava
 ln -sf ~/.rice/.Xresources ~/.Xresources
 ln -sf ~/.rice/wallpaper ~/.config/wallpaper
@@ -31,6 +32,9 @@ ln -sf ~/.rice/.local/share/applications/volume-manager.desktop ~/.local/share/a
 chmod +x ~/.config/rofi/scripts/*.sh
 
 # Install dependencies
-sudo xbps-install -S i3 polybar rofi picom alacritty feh cava cmus lf firefox pulseaudio htop ncdu bluez bluez-alsa xorg-server xorg-input-libinput
+sudo xbps-install -S i3 polybar rofi picom alacritty kitty feh cava cmus lf yazi firefox pulseaudio htop ncdu bluez bluez-alsa xorg-server xorg-input-libinput
+
+# Optional: extra tools yazi's preview/search features can use
+sudo xbps-install -S ffmpeg 7zip jq poppler fd ripgrep fzf zoxide resvg ImageMagick
 
 echo "Rice installed! Start i3 with: startx"
