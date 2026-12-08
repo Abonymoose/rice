@@ -124,6 +124,30 @@ chmod +x ~/.rice/.config/rofi/scripts/*.sh
 finishes with `i3-msg restart`. If one step fails it prints which step
 and keeps going with the rest, rather than stopping the whole update.
 
+## Games
+
+- **Racing game** — dependencies: `sudo xbps-install python3-pygame
+  python3-numpy` (via xbps, not pip). Cloning and updating
+  `~/games/racing-game` happens automatically through `./update.sh` (see
+  [Updating](#updating)) — no manual clone step. Run it with:
+
+  ```sh
+  cd ~/games/racing-game && python3 racing.py
+  ```
+
+- **Xbox controller** — a wired USB (data cable) controller works out
+  of the box via the `xpad` driver.
+
+  ```sh
+  ls /dev/input/js*                      # check it's detected
+  sudo modprobe xpad                     # if nothing shows up
+  sudo usermod -aG input $USER           # if you get permission denied,
+                                          # then log out and back in
+  sudo xbps-install joystick && jstest /dev/input/js0   # test it
+  ```
+
+  Wireless/Bluetooth controllers are not set up.
+
 ## Dependencies
 
 Install via `xbps-install` on Void Linux:

@@ -32,7 +32,15 @@ run_step "rice repo (~/.rice)" update_rice
 # --- 2. system packages ---
 run_step "system packages (xbps-install -Su)" sudo xbps-install -Su
 
-# --- 3. every git repo directly under ~/games ---
+# --- 3. ensure racing-game is cloned under ~/games, then pull every
+# git repo directly under ~/games ---
+clone_racing_game() {
+    mkdir -p ~/games && git clone https://github.com/Abonymoose/racing-game ~/games/racing-game
+}
+if [ ! -d ~/games/racing-game ]; then
+    run_step "clone ~/games/racing-game" clone_racing_game
+fi
+
 update_games() {
     ok=1
     for d in ~/games/*/; do
