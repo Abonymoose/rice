@@ -15,15 +15,15 @@ git pull origin main
 
 # Create symlinks
 mkdir -p ~/.config ~/.local/share/applications
-ln -sf ~/.rice/.config/i3 ~/.config/i3
-ln -sf ~/.rice/.config/polybar ~/.config/polybar
-ln -sf ~/.rice/.config/rofi ~/.config/rofi
-ln -sf ~/.rice/.config/picom ~/.config/picom
-ln -sf ~/.rice/.config/alacritty ~/.config/alacritty
-ln -sf ~/.rice/.config/kitty ~/.config/kitty
-ln -sf ~/.rice/.config/cava ~/.config/cava
+ln -sfn ~/.rice/.config/i3 ~/.config/i3
+ln -sfn ~/.rice/.config/polybar ~/.config/polybar
+ln -sfn ~/.rice/.config/rofi ~/.config/rofi
+ln -sfn ~/.rice/.config/picom ~/.config/picom
+ln -sfn ~/.rice/.config/alacritty ~/.config/alacritty
+ln -sfn ~/.rice/.config/kitty ~/.config/kitty
+ln -sfn ~/.rice/.config/cava ~/.config/cava
 ln -sf ~/.rice/.Xresources ~/.Xresources
-ln -sf ~/.rice/wallpaper ~/.config/wallpaper
+ln -sfn ~/.rice/wallpaper ~/.config/wallpaper
 mkdir -p ~/.local/share/applications
 ln -sf ~/.rice/.local/share/applications/bluetooth-manager.desktop ~/.local/share/applications/
 ln -sf ~/.rice/.local/share/applications/volume-manager.desktop ~/.local/share/applications/

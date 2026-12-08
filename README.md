@@ -108,6 +108,22 @@ chmod +x ~/.rice/.config/rofi/scripts/*.sh
 # 6. Install dependencies (see below), then start i3
 ```
 
+## Updating
+
+```sh
+./update.sh            # pull the rice repo, update packages, restart i3
+./update.sh --brave    # the above, plus rebuild/install brave-bin
+                        # from ~/void-packages (only if that srcpkgs
+                        # template exists there)
+```
+
+`update.sh` pulls `~/.rice` (reverting any local edit to
+`.config/rofi/scale.rasi` first, since `scale.sh` regenerates it), runs
+`xbps-install -Su`, pulls every git repo directly under `~/games` and
+`~/music-maker-cli` if present, optionally rebuilds `brave-bin`, and
+finishes with `i3-msg restart`. If one step fails it prints which step
+and keeps going with the rest, rather than stopping the whole update.
+
 ## Dependencies
 
 Install via `xbps-install` on Void Linux:
