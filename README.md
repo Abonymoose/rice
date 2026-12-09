@@ -121,10 +121,13 @@ chmod +x ~/.rice/.config/rofi/scripts/*.sh
                         # template exists there)
 ```
 
-`update.sh` pulls `~/.rice`, runs `xbps-install -Su`, pulls every git
-repo directly under `~/games` and `~/music-maker-cli` if present,
-optionally rebuilds `brave-bin`, and finishes with `i3-msg restart`. If
-one step fails it prints which step and keeps going with the rest,
+`update.sh` pulls `~/.rice`, runs `xbps-install -Su` (twice, since xbps
+sometimes updates itself first and needs a second pass), installs any
+missing package from its own list in `$PACKAGES` one at a time,
+pulls every git repo directly under `~/games` and `~/music-maker-cli`
+if present, optionally rebuilds `brave-bin`, and finishes with
+`i3-msg restart`. If one step fails it prints which step and keeps
+going with the rest,
 rather than stopping the whole update.
 
 ## Games
