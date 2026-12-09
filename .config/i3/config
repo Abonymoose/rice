@@ -33,6 +33,32 @@ bindsym $mod+a exec kitty cava
 bindsym Control+Shift+Escape exec kitty htop
 bindsym $mod+d exec kitty ncdu
 
+# System info splash (fastfetch), stays open until a key is pressed
+bindsym $mod+Shift+i exec --no-startup-id kitty sh -c 'fastfetch; printf "\nPress Enter to close...\n"; read _'
+
+# Screenshots (maim + xclip): region select / full screen
+bindsym $mod+Shift+s exec --no-startup-id ~/.config/i3/screenshot.sh region
+bindsym $mod+Control+s exec --no-startup-id ~/.config/i3/screenshot.sh full
+
+# Lock screen (i3lock); xss-lock also triggers this on idle/suspend, see autostart
+bindsym $mod+Shift+x exec --no-startup-id i3lock -c 000000
+
+# Wallpaper: open the rofi picker, or cycle to the next one.
+# $mod+w is already "kill focused window" below, so cycling uses
+# $mod+Control+w instead to avoid colliding with it.
+bindsym $mod+Shift+w exec --no-startup-id ~/.config/rofi/scripts/wallpaper-menu.sh pick
+bindsym $mod+Control+w exec --no-startup-id ~/.config/rofi/scripts/wallpaper-menu.sh next
+
+# Volume / brightness media keys
+bindsym XF86AudioRaiseVolume exec --no-startup-id ~/.config/i3/media-keys.sh volume-up
+bindsym XF86AudioLowerVolume exec --no-startup-id ~/.config/i3/media-keys.sh volume-down
+bindsym XF86AudioMute exec --no-startup-id ~/.config/i3/media-keys.sh volume-mute
+bindsym XF86MonBrightnessUp exec --no-startup-id ~/.config/i3/media-keys.sh brightness-up
+bindsym XF86MonBrightnessDown exec --no-startup-id ~/.config/i3/media-keys.sh brightness-down
+
+# Dropdown terminal (scratchpad): toggle show/hide
+bindsym $mod+grave [instance="dropterm"] scratchpad show
+
 # Kill focused window
 bindsym $mod+w kill
 
@@ -82,11 +108,25 @@ bindsym $mod+Shift+r restart
 bindsym $mod+q exec "i3-nagbar -t warning -m 'Exit i3?' -b 'Yes' 'i3-msg exit'"
 
 # Autostart: merge X resources, launch the bar, launch the compositor,
-# and set the wallpaper
+# and restore the wallpaper (the one saved by the wallpaper switcher,
+# falling back to the default if nothing was ever picked)
 exec_always --no-startup-id xrdb -merge ~/.Xresources
 exec_always --no-startup-id killall polybar; polybar main
 exec_always --no-startup-id killall -q picom 2>/dev/null; sleep 0.5; picom -b --config ~/.config/picom/picom.conf
-exec_always --no-startup-id feh --bg-scale ~/.config/wallpaper/creation-of-adam.png
+exec_always --no-startup-id sh -c 'f=$(cat ~/.cache/rice-wallpaper 2>/dev/null); if [ -n "$f" ] && [ -f "$f" ]; then feh --bg-fill "$f"; else feh --bg-scale ~/.config/wallpaper/creation-of-adam.png; fi'
+
+# Notifications (once, not exec_always - dunst is a persistent daemon)
+exec --no-startup-id dunst
+
+# Idle/suspend screen lock: lock after 10 minutes idle (xset s 600 600)
+# and before suspend; $mod+Shift+x above also locks on demand
+exec --no-startup-id xset s 600 600
+exec --no-startup-id xss-lock -- i3lock -c 000000
+
+# Dropdown terminal: a dedicated kitty instance, started hidden in the
+# scratchpad, toggled with $mod+grave above
+exec --no-startup-id kitty --class dropterm
+for_window [instance="dropterm"] floating enable, resize set 100 ppt 40 ppt, move position 0 0, move scratchpad
 
 # Gaps between windows
 gaps inner 8

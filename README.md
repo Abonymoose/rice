@@ -53,7 +53,16 @@ All bindings use `$mod` = **Mod4** (Super key) unless noted otherwise.
 | `Control+Shift+Escape` | Open htop (system monitor) in kitty |
 | `$mod+Shift+b` | Bluetooth menu (scan/connect/disconnect/power) |
 | `$mod+Shift+v` | Volume menu (set 0-100) |
-| `$mod+Shift+p` | Power menu (logout/restart/shutdown/suspend) |
+| `$mod+Shift+p` | Power menu (logout/restart/shutdown/suspend, now also "Lock") |
+| `$mod+Shift+i` | System info splash (fastfetch) |
+| `$mod+Shift+s` | Screenshot: select a region |
+| `$mod+Control+s` | Screenshot: full screen |
+| `$mod+Shift+x` | Lock screen |
+| `$mod+grave` | Toggle the dropdown terminal |
+| `$mod+Shift+w` | Wallpaper picker (Rofi) |
+| `$mod+Control+w` | Cycle to the next wallpaper |
+| `XF86AudioRaiseVolume` / `XF86AudioLowerVolume` / `XF86AudioMute` | Volume up/down/mute |
+| `XF86MonBrightnessUp` / `XF86MonBrightnessDown` | Brightness up/down (only if `brightnessctl` is installed) |
 | `$mod+w` | Kill focused window |
 | `$mod+Left/Down/Up/Right` | Move focus |
 | `$mod+Shift+Left/Down/Up/Right` | Move focused window |
@@ -142,6 +151,80 @@ rather than stopping the whole update.
 
   Wireless/Bluetooth controllers are not set up.
 
+## New features
+
+Static black/grey values only - no auto-scaling, nothing reads
+`xrdb:rice.*`. Colors/fonts were taken from the existing `.Xresources`,
+`kitty.conf`, Rofi, and Polybar config so everything matches.
+
+- **fastfetch splash** (`$mod+Shift+i`) — opens a kitty window running
+  `fastfetch` with an original ASCII logo
+  (`.config/fastfetch/logo.txt`), greys/white only, a minimal module
+  list (OS, kernel, WM, shell, terminal, uptime, memory), and waits for
+  Enter before closing. To also show it on every new terminal, add
+  this one line to `~/.bashrc` (not part of this repo - shell autorun
+  lives outside it):
+
+  ```sh
+  fastfetch
+  ```
+
+- **Screenshots** (`.config/i3/screenshot.sh`, maim + xclip) —
+  `$mod+Shift+s` selects a region, `$mod+Control+s` captures the full
+  screen (no Print Screen key needed, since the MacBook doesn't have
+  one). Saves to `~/Pictures/screenshots/<timestamp>.png`, copies the
+  image to the clipboard, and shows a "Saved" notification.
+
+- **Lock screen** (i3lock + xss-lock) — `$mod+Shift+x` locks on
+  demand, a solid `#000000` screen matching the palette (no image).
+  `xss-lock` also locks automatically after 10 minutes idle
+  (`xset s 600 600`) and right before suspend. "Lock" is now the first
+  entry in the power menu (`$mod+Shift+p`) too.
+
+- **Notifications** (dunst) — top-right, static 1080p sizing, palette
+  colors, flat with an 8px corner radius, short timeouts. Started once
+  from i3 (`exec`, not `exec_always`, since it's a persistent daemon).
+  Volume (`XF86AudioRaiseVolume`/`Lower`/`Mute`, via `pactl`,
+  +5%/-5%/mute toggle) and brightness
+  (`XF86MonBrightnessUp`/`Down`, via `brightnessctl`, **only if that
+  command exists**) both show a `dunstify` popup that replaces itself
+  in place rather than stacking, via one shared script,
+  `.config/i3/media-keys.sh`.
+
+- **Dropdown terminal** — a dedicated `kitty --class dropterm`
+  instance, started hidden in the i3 scratchpad at login, floating,
+  sized to 100% width x 40% height pinned to the top.
+  `$mod+grave` toggles it in and out.
+
+- **Wallpaper switcher**
+  (`.config/rofi/scripts/wallpaper-menu.sh`) — `$mod+Shift+w` opens a
+  Rofi picker over every image in `~/.rice/wallpaper` (or
+  `~/.config/wallpaper` if that's the one that exists);
+  `$mod+Control+w` cycles to the next one. **Not** `$mod+w` as
+  originally asked — that's already bound to "kill focused window",
+  so cycling uses `$mod+Control+w` instead to avoid the collision.
+  Either way, the choice is set with `feh --bg-fill` and saved to
+  `~/.cache/rice-wallpaper`; i3's startup line restores that saved
+  choice, falling back to the original default wallpaper
+  (`--bg-scale`) if the cache is missing or points at a file that no
+  longer exists.
+
+- **Polybar volume module** — replaced the old `internal/pulseaudio`
+  volume module with a `pactl`-based script
+  (`.config/polybar/scripts/volume.sh`): shows the volume percentage
+  or "muted", scroll up/down to change volume, click to toggle mute.
+  Prints `N/A` instead of erroring if there's no sink. CPU/RAM/battery
+  were never part of this bar and still aren't.
+
+Install the new dependencies with:
+
+```sh
+sudo xbps-install fastfetch maim xclip i3lock xss-lock dunst libnotify brightnessctl
+```
+
+(`install.sh` and `update.sh` already include these — this line is
+for a manual/partial install.)
+
 ## Dependencies
 
 Install via `xbps-install` on Void Linux:
@@ -152,7 +235,8 @@ sudo xbps-install -S \
   cava cmus lf yazi firefox badwolf \
   htop ncdu \
   pulseaudio bluez \
-  xdotool i3-nagbar
+  xdotool i3-nagbar \
+  fastfetch maim xclip i3lock xss-lock dunst libnotify brightnessctl
 
 # Optional: extra tools yazi's preview/search features can use
 sudo xbps-install -S ffmpeg 7zip jq poppler fd ripgrep fzf zoxide resvg ImageMagick
@@ -177,6 +261,14 @@ sudo xbps-install -S ffmpeg 7zip jq poppler fd ripgrep fzf zoxide resvg ImageMag
 | `ncdu` | Disk usage analyzer |
 | `pulseaudio` | Audio backend (`pactl`, used by the volume menu and cava) |
 | `bluez` | Bluetooth backend (`bluetoothctl`, used by the Bluetooth menu) |
+| `fastfetch` | System info splash (`$mod+Shift+i`) |
+| `maim` | Screenshot capture (`$mod+Shift+s` / `$mod+Control+s`) |
+| `xclip` | Copies screenshots to the clipboard |
+| `i3lock` | Screen lock (`$mod+Shift+x`, idle/suspend, power menu) |
+| `xss-lock` | Triggers `i3lock` on idle timeout and before suspend |
+| `dunst` | Notification daemon |
+| `libnotify` | `notify-send`/`dunstify`, used by the screenshot and media-key scripts |
+| `brightnessctl` | Brightness keys — optional, only used if installed |
 
 `i3-nagbar` ships with `i3` and is used for the exit confirmation prompt.
 `ffmpeg`, `7zip`, `jq`, `poppler`, `fd`, `ripgrep`, `fzf`, `zoxide`,
@@ -198,19 +290,26 @@ opens Alacritty, independent of whether kitty works.
 
 ```
 .config/i3/config                          i3 window manager config
+.config/i3/screenshot.sh                   Screenshot helper (maim + xclip)
+.config/i3/media-keys.sh                   Volume/brightness key handler (pactl + brightnessctl)
 .config/kitty/kitty.conf                   Default terminal emulator config
 .config/alacritty/alacritty.toml           Fallback terminal emulator config
 .config/polybar/config.ini                 Status bar config
+.config/polybar/scripts/volume.sh          Polybar volume module (pactl)
 .config/rofi/config.rasi                   App launcher theme
 .config/rofi/scripts/bluetooth-menu.sh     Bluetooth Rofi menu
 .config/rofi/scripts/volume-menu.sh        Volume Rofi menu
-.config/rofi/scripts/power-menu.sh         Power (logout/restart/shutdown/suspend) Rofi menu
+.config/rofi/scripts/power-menu.sh         Power (logout/restart/shutdown/suspend/lock) Rofi menu
+.config/rofi/scripts/wallpaper-menu.sh     Wallpaper picker/cycler Rofi script
 .config/picom/picom.conf                   Compositor config
 .config/cava/config                        Audio visualizer config
+.config/dunst/dunstrc                      Notification daemon config
+.config/fastfetch/config.jsonc             System info splash config
+.config/fastfetch/logo.txt                 Original ASCII logo (Creation of Adam hands)
 .local/share/applications/
   bluetooth-manager.desktop                Launcher entry for the Bluetooth menu
   volume-manager.desktop                   Launcher entry for the volume menu
-wallpaper/creation-of-adam.png             Desktop wallpaper
+wallpaper/creation-of-adam.png             Default desktop wallpaper
 ```
 
 ## License
