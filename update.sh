@@ -21,10 +21,6 @@ run_step() {
 # --- 1. rice repo itself ---
 update_rice() {
     cd ~/.rice || return 1
-    if ! git diff --quiet -- .config/rofi/scale.rasi || \
-       ! git diff --quiet --cached -- .config/rofi/scale.rasi; then
-        git checkout -- .config/rofi/scale.rasi
-    fi
     git pull origin main
 }
 run_step "rice repo (~/.rice)" update_rice
