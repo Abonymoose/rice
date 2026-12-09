@@ -123,12 +123,34 @@ chmod +x ~/.rice/.config/rofi/scripts/*.sh
 
 `update.sh` pulls `~/.rice`, runs `xbps-install -Su` (twice, since xbps
 sometimes updates itself first and needs a second pass), installs any
-missing package from its own list in `$PACKAGES` one at a time,
-pulls every git repo directly under `~/games` and `~/music-maker-cli`
-if present, optionally rebuilds `brave-bin`, and finishes with
-`i3-msg restart`. If one step fails it prints which step and keeps
-going with the rest,
+missing package from its own list in `$PACKAGES` one at a time, sets
+up console autologin (see below), pulls every git repo directly under
+`~/games` and `~/music-maker-cli` if present, optionally rebuilds
+`brave-bin`, and finishes with `i3-msg restart`. If one step fails it
+prints which step and keeps going with the rest,
 rather than stopping the whole update.
+
+### Autologin
+
+`update.sh` also sets up console autologin on tty1 and auto-starts X
+on login. This takes effect **after a reboot** — it's never applied
+live, and the script never reboots anything for you. It's idempotent
+(safe to re-run) and designed to never lock you out: it only disables
+the original tty1 getty after verifying the autologin replacement
+actually took, and if anything fails along the way it leaves the
+original getty alone and reports which step failed.
+
+If X ever gets stuck on boot, press **Ctrl+Alt+F2** to switch to tty2
+and log in normally there. To undo autologin entirely:
+
+```sh
+sudo rm /var/service/agetty-autologin-tty1 /etc/sv/agetty-tty1/down
+```
+
+**Autologin means no password is asked at boot** — anyone with
+physical access to the machine gets a logged-in session immediately.
+The lock screen (`$mod+Shift+x`, or the 10-minute idle timeout) only
+protects the session after that point, not the boot itself.
 
 ## Games
 
