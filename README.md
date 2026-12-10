@@ -115,20 +115,30 @@ chmod +x ~/.rice/.config/rofi/scripts/*.sh
 ## Updating
 
 ```sh
-./update.sh            # pull the rice repo, update packages, restart i3
-./update.sh --brave    # the above, plus rebuild/install brave-bin
-                        # from ~/void-packages (only if that srcpkgs
-                        # template exists there)
+./update.sh            # fast update - does NOT upgrade the system
+./update.sh --full     # the above, plus a full system upgrade
+                        # (xbps-install -Su, twice) - run this one in
+                        # a while, since the default run never does it
+./update.sh --brave    # also rebuild/install brave-bin from
+                        # ~/void-packages (only if that srcpkgs
+                        # template exists there); combine with --full
+                        # in either order if you want both
+./update.sh --help     # usage
 ```
 
-`update.sh` pulls `~/.rice`, runs `xbps-install -Su` (twice, since xbps
-sometimes updates itself first and needs a second pass), installs any
-missing package from its own list in `$PACKAGES` one at a time, sets
-up console autologin (see below), pulls every git repo directly under
-`~/games` and `~/music-maker-cli` if present, optionally rebuilds
-`brave-bin`, and finishes with `i3-msg restart`. If one step fails it
-prints which step and keeps going with the rest,
-rather than stopping the whole update.
+**The default run does not upgrade the system.** It pulls `~/.rice`,
+makes sure every script in the repo is executable and every config
+symlink exists (without touching any real file/directory that happens
+to already be there), installs any missing package from its own list
+in `$PACKAGES` (syncing the package index once first, only if
+something's actually missing - otherwise it never touches the
+network), sets up console autologin (see below), pulls every git repo
+directly under `~/games` and `~/music-maker-cli` if present, optionally
+rebuilds `brave-bin` with `--brave`, and finishes with
+`i3-msg restart`. Run `./update.sh --full` once in a while to actually
+upgrade installed packages - the fast default run intentionally never
+does that on its own. If one step fails it prints which step and keeps
+going with the rest, rather than stopping the whole update.
 
 ### Autologin
 

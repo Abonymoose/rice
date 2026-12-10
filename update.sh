@@ -1,10 +1,41 @@
 #!/bin/sh
-# rice update script - pull the rice repo, update the system, and pull
-# any adjacent project repos, then restart i3.
+# rice update script - fast by default: pulls the rice repo, fixes
+# scripts/symlinks, installs any missing packages, sets up autologin,
+# pulls adjacent project repos, and restarts i3. Does NOT upgrade the
+# whole system unless --full is given - see --help.
 #
 # Usage:
-#   ./update.sh            normal update
+#   ./update.sh            fast update (no system upgrade)
+#   ./update.sh --full     also run a full system upgrade
+#                           (sudo xbps-install -Su, twice)
 #   ./update.sh --brave    also rebuild/install brave-bin from void-packages
+#   (--full and --brave can be combined, in either order)
+
+FULL=0
+BRAVE=0
+for arg in "$@"; do
+    case "$arg" in
+        --help|-h)
+            cat <<'EOF'
+Usage: ./update.sh [--full] [--brave]
+
+  (no flags)   Fast update: pulls the rice repo, fixes scripts and
+               config symlinks, installs any missing packages, sets
+               up autologin, pulls ~/games and ~/music-maker-cli if
+               present, restarts i3. Does NOT upgrade the system.
+  --full       Also run a full system upgrade (sudo xbps-install -Su,
+               twice - xbps sometimes updates itself first and needs
+               a second pass). Run this once in a while; the default
+               run never does it.
+  --brave      Also rebuild/install brave-bin from ~/void-packages
+               (only if that srcpkgs template exists there).
+EOF
+            exit 0
+            ;;
+        --full) FULL=1 ;;
+        --brave) BRAVE=1 ;;
+    esac
+done
 
 # Packages this rice depends on - kept in one place so the list is
 # easy to edit without touching the logic below.
@@ -37,28 +68,83 @@ update_rice() {
 }
 run_step "rice repo (~/.rice)" update_rice
 
-# --- 2. system packages (xbps sometimes updates itself first and
-# needs a second pass to finish updating everything else) ---
-run_step "system packages (xbps-install -Su)" sudo xbps-install -Su
-run_step "system packages (xbps-install -Su, second pass)" sudo xbps-install -Su
+# --- 2. scripts and links, first and fast: make sure every *.sh in
+# the repo is executable, and that the config symlinks exist, before
+# anything slower runs. Never overwrites a real file/directory that
+# happens to already be sitting where a symlink should go. ---
+fix_scripts_and_links() {
+    changed=0
+    cd ~/.rice || return 1
 
-# --- 3. install any package from $PACKAGES that isn't installed yet,
-# one at a time so one bad/unavailable name can't block the rest ---
-install_packages() {
-    ok=1
-    missing=0
-    for pkg in $PACKAGES; do
-        if xbps-query "$pkg" >/dev/null 2>&1; then
-            continue
+    for f in $(find . -name '*.sh' -not -path './.git/*' | sort); do
+        if [ ! -x "$f" ]; then
+            chmod +x "$f"
+            echo "fixed: $f is now executable"
+            changed=1
         fi
-        missing=1
+    done
+
+    link() {
+        src="$1"
+        dest="$2"
+        if [ -e "$dest" ] && [ ! -L "$dest" ]; then
+            echo "skipped: $dest exists and isn't a symlink - leaving it alone"
+            return 0
+        fi
+        if [ -L "$dest" ] && [ "$(readlink -f "$dest" 2>/dev/null)" = "$(readlink -f "$src" 2>/dev/null)" ]; then
+            return 0
+        fi
+        mkdir -p "$(dirname "$dest")"
+        ln -sfn "$src" "$dest"
+        echo "fixed: linked $dest -> $src"
+        changed=1
+    }
+
+    link ~/.rice/.config/i3 ~/.config/i3
+    link ~/.rice/.config/polybar ~/.config/polybar
+    link ~/.rice/.config/rofi ~/.config/rofi
+    link ~/.rice/.config/picom ~/.config/picom
+    link ~/.rice/.config/kitty ~/.config/kitty
+    link ~/.rice/.config/cava ~/.config/cava
+    link ~/.rice/.config/dunst ~/.config/dunst
+    link ~/.rice/.config/fastfetch ~/.config/fastfetch
+    link ~/.rice/wallpaper ~/.config/wallpaper
+
+    [ "$changed" -eq 0 ] && echo "scripts and links already OK"
+    return 0
+}
+run_step "scripts and links" fix_scripts_and_links
+
+# --- 3. system packages: --full runs a real upgrade first; either
+# way, install any package from $PACKAGES that isn't installed yet,
+# one at a time so one bad/unavailable name can't block the rest ---
+if [ "$FULL" -eq 1 ]; then
+    run_step "system packages (xbps-install -Su)" sudo xbps-install -Su
+    run_step "system packages (xbps-install -Su, second pass)" sudo xbps-install -Su
+fi
+
+install_packages() {
+    missing=""
+    for pkg in $PACKAGES; do
+        xbps-query "$pkg" >/dev/null 2>&1 || missing="$missing $pkg"
+    done
+
+    if [ -z "$missing" ]; then
+        echo "all packages present"
+        return 0
+    fi
+
+    # One index sync (not an upgrade) before installing anything.
+    sudo xbps-install -S
+
+    ok=1
+    for pkg in $missing; do
         echo "-- installing: $pkg --"
         if ! sudo xbps-install -y "$pkg"; then
             echo "FAILED: package $pkg"
             ok=0
         fi
     done
-    [ "$missing" -eq 0 ] && echo "all packages present"
     [ "$ok" -eq 1 ]
 }
 run_step "packages" install_packages
@@ -131,7 +217,7 @@ setup_autologin() {
 run_step "Autologin" setup_autologin
 
 # --- 5. ensure racing-game is cloned under ~/games, then pull every
-# git repo directly under ~/games ---
+# git repo directly under ~/games, and ~/music-maker-cli if present ---
 clone_racing_game() {
     mkdir -p ~/games && git clone https://github.com/Abonymoose/racing-game ~/games/racing-game
 }
@@ -157,20 +243,19 @@ else
     printf '\n== ~/games repos ==\nskipped: ~/games does not exist\n'
 fi
 
-# --- 6. music-maker-cli ---
 if [ -d ~/music-maker-cli ]; then
     run_step "~/music-maker-cli" git -C ~/music-maker-cli pull
 else
     printf '\n== ~/music-maker-cli ==\nskipped: ~/music-maker-cli does not exist\n'
 fi
 
-# --- 7. brave-bin, only with --brave and only if the srcpkgs template exists ---
+# --- brave-bin, only with --brave and only if the srcpkgs template exists ---
 update_brave() {
     git -C ~/void-packages pull
     git -C ~/void-packages/srcpkgs/brave-bin pull
     (cd ~/void-packages && ./xbps-src pkg brave-bin && sudo xbps-install --repository hostdir/binpkgs brave-bin)
 }
-if [ "$1" = "--brave" ]; then
+if [ "$BRAVE" -eq 1 ]; then
     if [ -d ~/void-packages/srcpkgs/brave-bin ]; then
         run_step "brave-bin (void-packages)" update_brave
     else
@@ -178,5 +263,5 @@ if [ "$1" = "--brave" ]; then
     fi
 fi
 
-# --- 8. restart i3 to pick everything up ---
+# --- 6. restart i3 to pick everything up ---
 run_step "i3 restart" i3-msg restart
